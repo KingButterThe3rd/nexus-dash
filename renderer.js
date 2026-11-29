@@ -182,6 +182,44 @@ window.addEventListener("beforeunload", () => {
 document.querySelectorAll("[data-app]").forEach(btn => btn.addEventListener("click", () => openTrackedApp(btn.dataset.app)));
 setInterval(updateRecentAppTimes, 1000);
 renderRecentApps();
+
+// Focus timer and saved priorities.
+let focusSeconds = 25 * 60;
+let focusTimerId = null;
+let focusRunning = false;
+let priorities = JSON.parse(localStorage.getItem("nexus-priorities") || "[]");
+function renderFocusTime() {
+  const minutes = Math.floor(focusSeconds / 60), seconds = focusSeconds % 60;
+  $("focusTimer").textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+function renderPriorities() {
+  const list = $("priorityList"); list.replaceChildren();
+  if (!priorities.length) { list.innerHTML = '<div class="empty-state">Add one small next step to get started.</div>'; return; }
+  priorities.forEach((priority, index) => {
+    const row = document.createElement("label"); row.className = "priority-row";
+    const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!priority.done;
+    const text = document.createElement("span"); text.textContent = priority.text; text.className = priority.done ? "done" : "";
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remove priority";
+    checkbox.onchange = () => { priority.done = checkbox.checked; localStorage.setItem("nexus-priorities", JSON.stringify(priorities)); renderPriorities(); };
+    remove.onclick = event => { event.preventDefault(); priorities.splice(index, 1); localStorage.setItem("nexus-priorities", JSON.stringify(priorities)); renderPriorities(); };
+    row.append(checkbox, text, remove); list.append(row);
+  });
+}
+function addPriority() {
+  const input = $("priorityInput"), text = input.value.trim(); if (!text) return;
+  priorities.push({ text, done: false }); priorities = priorities.slice(-8); localStorage.setItem("nexus-priorities", JSON.stringify(priorities)); input.value = ""; renderPriorities();
+}
+function setFocusMinutes(minutes) { focusSeconds = minutes * 60; focusRunning = false; clearInterval(focusTimerId); $("focusStart").textContent = "START"; $("focusTimerStatus").textContent = "READY"; renderFocusTime(); }
+$("focusStart").onclick = () => {
+  if (focusRunning) { focusRunning = false; clearInterval(focusTimerId); $("focusStart").textContent = "RESUME"; $("focusTimerStatus").textContent = "PAUSED"; return; }
+  focusRunning = true; $("focusStart").textContent = "PAUSE"; $("focusTimerStatus").textContent = "FOCUSING";
+  focusTimerId = setInterval(() => { focusSeconds -= 1; renderFocusTime(); if (focusSeconds <= 0) { clearInterval(focusTimerId); focusRunning = false; $("focusStart").textContent = "START"; $("focusTimerStatus").textContent = "COMPLETE"; $("focusMessage").textContent = "Focus session complete. Nice work."; window.nexus.notify("Your NEXUS focus session is complete."); } }, 1000);
+};
+$("focusReset").onclick = () => setFocusMinutes(25);
+document.querySelectorAll("[data-minutes]").forEach(button => button.addEventListener("click", () => { document.querySelectorAll("[data-minutes]").forEach(item => item.classList.remove("active")); button.classList.add("active"); setFocusMinutes(Number(button.dataset.minutes)); }));
+$("addPriority").onclick = addPriority;
+$("priorityInput").addEventListener("keydown", event => { if (event.key === "Enter") addPriority(); });
+renderFocusTime(); renderPriorities();
 $("notifyBtn").onclick=()=>window.nexus.notify("Your NEXUS command center is ready.");
 $("fullscreenBtn").onclick=()=>window.nexus.exitFullscreen();
 

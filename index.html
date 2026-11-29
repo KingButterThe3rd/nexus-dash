@@ -25,6 +25,7 @@
         <button class="tab-button active" data-tab="dashboard">DASHBOARD</button>
         <button class="tab-button" data-tab="reminders">REMINDERS</button>
         <button class="tab-button" data-tab="apps">APPS</button>
+        <button class="tab-button" data-tab="focus">FOCUS</button>
       </nav>
 
       <div class="tab-view active" data-view="dashboard">
@@ -127,6 +128,29 @@
         <section class="panel recent-apps-panel">
           <div class="panel-heading"><span>RECENT APPS</span><span class="muted">SESSION ACTIVITY</span></div>
           <div id="recentAppsList" class="recent-apps-list"></div>
+        </section>
+      </div>
+
+      <div class="tab-view" data-view="focus">
+        <section class="page-intro">
+          <div class="eyebrow">DEEP WORK MODE <span class="live-dot"></span></div>
+          <h1>FOCUS</h1>
+          <p>Set a short focus session and keep your next priorities visible.</p>
+        </section>
+        <section class="focus-grid">
+          <article class="panel focus-timer-card">
+            <div class="panel-heading"><span>FOCUS TIMER</span><span class="pill" id="focusTimerStatus">READY</span></div>
+            <div class="focus-timer" id="focusTimer">25:00</div>
+            <div class="focus-presets"><button class="timer-preset active" data-minutes="25">25 MIN</button><button class="timer-preset" data-minutes="5">5 MIN</button><button class="timer-preset" data-minutes="50">50 MIN</button></div>
+            <div class="focus-actions"><button class="choose-btn" id="focusStart">START</button><button class="choose-btn" id="focusReset">RESET</button></div>
+            <p class="spotify-note" id="focusMessage">When the timer ends, NEXUS DASH will notify you.</p>
+          </article>
+          <article class="panel priorities-card">
+            <div class="panel-heading"><span>TOP PRIORITIES</span><span class="pill">TODAY</span></div>
+            <div class="priority-entry"><input id="priorityInput" class="spotify-input" placeholder="Add a priority"><button id="addPriority" class="choose-btn">ADD</button></div>
+            <div id="priorityList" class="priority-list"></div>
+            <p class="spotify-note">Your priorities are saved on this PC.</p>
+          </article>
         </section>
       </div>
 
