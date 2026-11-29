@@ -1,0 +1,429 @@
+const $ = (id) => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+function updateClock() {
+  const now = new Date();
+  $("clock").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  $("date").textContent = now.toLocaleDateString(undefined, { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+async function updateStats() {
+  try {
+    const s = await window.nexus.getStats();
+    $("cpuValue").textContent = `${s.cpu}%`;
+    $("cpuBar").style.width = `${s.cpu}%`;
+    $("ramValue").textContent = `${s.memoryUsed} / ${s.memoryTotal} GB`;
+    $("ramBar").style.width = `${Math.min(100, s.memoryUsed / s.memoryTotal * 100)}%`;
+    $("deviceName").textContent = s.hostname;
+    $("uptime").textContent = `${s.uptimeHours} HRS`;
+  } catch (e) { $("pcStatus").textContent = "UNAVAILABLE"; }
+}
+updateStats(); setInterval(updateStats, 2500);
+
+const weatherCodes = {0:["Clear sky","☀"],1:["Mostly clear","🌤"],2:["Partly cloudy","⛅"],3:["Overcast","☁"],45:["Fog","🌫"],48:["Fog","🌫"],51:["Light drizzle","🌦"],61:["Rain","🌧"],63:["Rain","🌧"],65:["Heavy rain","🌧"],71:["Snow","❄"],80:["Showers","🌦"],95:["Thunderstorm","⛈"]};
+const savedLocation = () => { try { return JSON.parse(localStorage.getItem("nexus-weather-location") || "null"); } catch { return null; } };
+async function loadWeather(coords = savedLocation()) {
+  if (!coords) {
+    $("weatherStatus").textContent = "LOCATION OFF";
+    $("weatherDescription").textContent = "Share your location to see local weather";
+    $("weatherLocation").textContent = "Location not shared";
+    $("weatherExtra").textContent = "--";
+    return;
+  }
+  $("weatherStatus").textContent = "LOADING";
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(coords.latitude)}&longitude=${encodeURIComponent(coords.longitude)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Weather service unavailable");
+    const data = await response.json();
+    const c = data.current, desc = weatherCodes[c.weather_code] || ["Current conditions","🌡"];
+    $("temperature").textContent = `${Math.round(c.temperature_2m)}°`;
+    $("weatherDescription").textContent = desc[0];
+    $("weatherIcon").textContent = desc[1];
+    $("weatherLocation").textContent = "Your shared location";
+    $("weatherExtra").textContent = `FEELS ${Math.round(c.apparent_temperature)}° · ${Math.round(c.wind_speed_10m)} MPH`;
+    $("weatherStatus").textContent = "LIVE";
+    $("stopLocation").hidden = false;
+  } catch (e) {
+    $("weatherStatus").textContent = "OFFLINE";
+    $("weatherDescription").textContent = "Could not load weather. Check your internet connection.";
+    $("weatherLocation").textContent = "Location saved on this PC";
+  }
+}
+function shareLocation() {
+  if (!navigator.geolocation) {
+    $("weatherDescription").textContent = "Location services are not supported on this PC.";
+    return;
+  }
+  $("weatherStatus").textContent = "REQUESTING";
+  $("weatherDescription").textContent = "Waiting for location permission...";
+  navigator.geolocation.getCurrentPosition(position => {
+    const coords = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+    localStorage.setItem("nexus-weather-location", JSON.stringify(coords));
+    loadWeather(coords);
+  }, error => {
+    $("weatherStatus").textContent = "NO PERMISSION";
+    $("weatherDescription").textContent = error.code === 1 ? "Allow location access in the permission prompt, then try again." : "Could not get your location. Check Windows Location Services.";
+    $("weatherLocation").textContent = "Location not shared";
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+}
+$("shareLocation").addEventListener("click", shareLocation);
+$("weatherRefresh").addEventListener("click", () => loadWeather());
+$("stopLocation").addEventListener("click", () => {
+  localStorage.removeItem("nexus-weather-location");
+  $("stopLocation").hidden = true;
+  $("temperature").textContent = "--°";
+  $("weatherIcon").textContent = "☁";
+  loadWeather(null);
+});
+loadWeather();
+
+let viewDate = new Date(), selectedDate = new Date();
+const events = JSON.parse(localStorage.getItem("nexus-events") || "{}");
+const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+function renderCalendar() {
+  const year = viewDate.getFullYear(), month = viewDate.getMonth();
+  $("monthLabel").textContent = viewDate.toLocaleDateString(undefined,{month:"long",year:"numeric"}).toUpperCase();
+  const first = new Date(year,month,1).getDay(), days = new Date(year,month+1,0).getDate();
+  const grid = $("calendarGrid"); grid.innerHTML = "";
+  ["S","M","T","W","T","F","S"].forEach(x => { const e=document.createElement("div");e.className="cal-cell weekday";e.textContent=x;grid.append(e); });
+  for(let i=0;i<first;i++){const e=document.createElement("div");e.className="cal-cell";grid.append(e);}
+  for(let d=1;d<=days;d++){
+    const date=new Date(year,month,d), key=dateKey(date), e=document.createElement("button");
+    e.className="cal-cell";e.textContent=d;
+    if(key===dateKey(new Date()))e.classList.add("today");
+    if(key===dateKey(selectedDate))e.classList.add("selected");
+    if(events[key]?.length)e.style.color="#c39cff";
+    e.addEventListener("click",()=>{selectedDate=date;renderCalendar();renderEvents();});
+    grid.append(e);
+  }
+  renderEvents();
+}
+function renderEvents(){
+  const list=events[dateKey(selectedDate)]||[];
+  $("eventList").textContent=list.length?list.map(x=>"• "+x).join("   "):"No events for this day.";
+}
+$("prevMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);renderCalendar();};
+$("nextMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCalendar();};
+$("addEvent").onclick=()=>{
+  const value=$("eventInput").value.trim();if(!value)return;
+  const key=dateKey(selectedDate);events[key]=events[key]||[];events[key].push(value);
+  localStorage.setItem("nexus-events",JSON.stringify(events));$("eventInput").value="";renderCalendar();
+};
+renderCalendar();
+
+// Tab navigation keeps the dashboard, reminders, and app history in one window.
+document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => {
+  const tab = button.dataset.tab;
+  document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item === button));
+  document.querySelectorAll("[data-view]").forEach(view => view.classList.toggle("active", view.dataset.view === tab));
+  if (tab === "apps") renderRecentApps();
+}));
+
+const reminderFields = [
+  ["stickyNote", "nexus-sticky-note", "stickyStatus", "NOTE SAVED"],
+  ["tomorrowPlan", "nexus-tomorrow-plan", "tomorrowStatus", "PLAN SAVED"]
+];
+reminderFields.forEach(([fieldId, storageKey]) => {
+  const field = $(fieldId);
+  field.value = localStorage.getItem(storageKey) || "";
+  field.addEventListener("input", () => localStorage.setItem(storageKey, field.value));
+});
+$("saveSticky").onclick = () => { localStorage.setItem("nexus-sticky-note", $("stickyNote").value); $("stickyStatus").textContent = "NOTE SAVED"; };
+$("saveTomorrow").onclick = () => { localStorage.setItem("nexus-tomorrow-plan", $("tomorrowPlan").value); $("tomorrowStatus").textContent = "PLAN SAVED"; };
+
+const appNames = { steam: "STEAM", roblox: "ROBLOX", discord: "DISCORD", epic: "EPIC GAMES", youtube: "YOUTUBE", twitch: "TWITCH", explorer: "FILES" };
+const appIcons = { steam: "S", roblox: "◇", discord: "◉", epic: "E", youtube: "▶", twitch: "▣", explorer: "▰" };
+let recentApps = JSON.parse(localStorage.getItem("nexus-recent-apps") || "[]");
+let activeApp = null;
+function formatAppTime(seconds) {
+  const minutes = Math.floor(seconds / 60), remainder = seconds % 60;
+  return minutes ? `${minutes}m ${String(remainder).padStart(2, "0")}s` : `${remainder}s`;
+}
+function renderRecentApps() {
+  const list = $("recentAppsList"); list.replaceChildren();
+  if (!recentApps.length) { list.innerHTML = '<div class="empty-state">Open an app from QUICK LAUNCH to see it here.</div>'; return; }
+  recentApps.forEach(app => {
+    const button = document.createElement("button"); button.className = "recent-app-row";
+    const icon = document.createElement("span"); icon.className = `app-icon ${app.key}`; icon.textContent = appIcons[app.key] || "•";
+    const name = document.createElement("span"); name.className = "recent-app-name"; name.innerHTML = `<b>${appNames[app.key] || app.key}</b><small>CLICK TO OPEN</small>`;
+    const time = document.createElement("span"); time.className = "recent-app-time"; time.dataset.appTime = app.key;
+    button.append(icon, name, time); button.onclick = () => openTrackedApp(app.key); list.append(button);
+  });
+  updateRecentAppTimes();
+}
+function updateRecentAppTimes() {
+  recentApps.forEach(app => {
+    const liveSeconds = activeApp?.key === app.key ? Math.floor((Date.now() - activeApp.startedAt) / 1000) : 0;
+    const node = document.querySelector(`[data-app-time="${app.key}"]`);
+    if (node) node.textContent = formatAppTime(app.seconds + liveSeconds);
+  });
+}
+function openTrackedApp(key) {
+  if (activeApp) {
+    const previous = recentApps.find(app => app.key === activeApp.key);
+    if (previous) previous.seconds += Math.floor((Date.now() - activeApp.startedAt) / 1000);
+  }
+  const existing = recentApps.find(app => app.key === key);
+  if (existing) recentApps = [existing, ...recentApps.filter(app => app.key !== key)];
+  else recentApps.unshift({ key, seconds: 0 });
+  recentApps = recentApps.slice(0, 8);
+  activeApp = { key, startedAt: Date.now() };
+  localStorage.setItem("nexus-recent-apps", JSON.stringify(recentApps));
+  window.nexus.openApp(key);
+  renderRecentApps();
+}
+window.addEventListener("beforeunload", () => {
+  if (!activeApp) return;
+  const current = recentApps.find(app => app.key === activeApp.key);
+  if (current) current.seconds += Math.floor((Date.now() - activeApp.startedAt) / 1000);
+  localStorage.setItem("nexus-recent-apps", JSON.stringify(recentApps));
+});
+document.querySelectorAll("[data-app]").forEach(btn => btn.addEventListener("click", () => openTrackedApp(btn.dataset.app)));
+setInterval(updateRecentAppTimes, 1000);
+renderRecentApps();
+$("notifyBtn").onclick=()=>window.nexus.notify("Your NEXUS command center is ready.");
+$("fullscreenBtn").onclick=()=>window.nexus.exitFullscreen();
+
+// Personalization settings: themes, custom background, and Windows startup.
+const settingsBackdrop = $("settingsBackdrop");
+const themeNames = ["nexus", "violet", "emerald", "crimson", "light"];
+function applyTheme(theme) {
+  const safeTheme = themeNames.includes(theme) ? theme : "nexus";
+  document.body.dataset.theme = safeTheme;
+  localStorage.setItem("nexus-theme", safeTheme);
+  document.querySelectorAll("[data-theme-choice]").forEach(button => {
+    button.classList.toggle("active", button.dataset.themeChoice === safeTheme);
+  });
+}
+function applyBackground(src) {
+  if (src) {
+    document.body.style.backgroundImage = `linear-gradient(rgba(5,9,19,.76),rgba(5,9,19,.84)),url("${src}")`;
+    document.body.classList.add("custom-bg");
+  } else {
+    document.body.style.backgroundImage = "";
+    document.body.classList.remove("custom-bg");
+  }
+}
+function openSettings() { settingsBackdrop.classList.add("visible"); settingsBackdrop.setAttribute("aria-hidden", "false"); }
+function closeSettings() { settingsBackdrop.classList.remove("visible"); settingsBackdrop.setAttribute("aria-hidden", "true"); }
+$("settingsBtn").onclick = openSettings;
+$("closeSettings").onclick = closeSettings;
+settingsBackdrop.addEventListener("click", event => { if (event.target === settingsBackdrop) closeSettings(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") closeSettings(); });
+document.querySelectorAll("[data-theme-choice]").forEach(button => button.addEventListener("click", () => applyTheme(button.dataset.themeChoice)));
+applyTheme(localStorage.getItem("nexus-theme") || "nexus");
+$("chooseBackground").onclick = () => $("backgroundFile").click();
+$("backgroundFile").addEventListener("change", event => {
+  const file = event.target.files[0]; if (!file) return;
+  if (!file.type.startsWith("image/")) { $("settingsStatus").textContent = "Please choose an image file."; return; }
+  if (file.size > 5 * 1024 * 1024) { $("settingsStatus").textContent = "Choose an image smaller than 5 MB."; return; }
+  const reader = new FileReader();
+  reader.onload = () => { localStorage.setItem("nexus-background", reader.result); applyBackground(reader.result); $("settingsStatus").textContent = "Background saved on this PC."; };
+  reader.readAsDataURL(file);
+});
+$("resetBackground").onclick = () => { localStorage.removeItem("nexus-background"); $("backgroundFile").value = ""; applyBackground(""); $("settingsStatus").textContent = "Default background restored."; };
+const savedBg = localStorage.getItem("nexus-background"); if (savedBg) applyBackground(savedBg);
+async function loadStartupSetting() {
+  try {
+    const result = await window.nexus.getStartupSetting();
+    $("startupToggle").checked = !!result.enabled;
+    $("startupToggle").disabled = !result.supported;
+    if (!result.supported) $("settingsStatus").textContent = "Windows startup controls are only available on Windows.";
+  } catch { $("startupToggle").disabled = true; $("settingsStatus").textContent = "Could not read the Windows startup setting."; }
+}
+$("startupToggle").addEventListener("change", async event => {
+  const requested = event.target.checked; event.target.disabled = true;
+  try {
+    const result = await window.nexus.setStartupSetting(requested);
+    event.target.checked = !!result.enabled;
+    $("settingsStatus").textContent = result.enabled ? "NEXUS DASH will open when you sign in to Windows." : "NEXUS DASH will not open automatically.";
+  } catch { event.target.checked = !requested; $("settingsStatus").textContent = "Could not update the Windows startup setting."; }
+  finally { event.target.disabled = false; }
+});
+loadStartupSetting();
+const changelogBackdrop = $("changelogBackdrop");
+function openChangelog() { changelogBackdrop.classList.add("visible"); changelogBackdrop.setAttribute("aria-hidden", "false"); }
+function closeChangelog() { changelogBackdrop.classList.remove("visible"); changelogBackdrop.setAttribute("aria-hidden", "true"); }
+$("changelogBtn").onclick = openChangelog;
+$("closeChangelog").onclick = closeChangelog;
+changelogBackdrop.addEventListener("click", event => { if (event.target === changelogBackdrop) closeChangelog(); });
+window.nexus.getVersion().then(version => { $("currentVersion").textContent = `VERSION ${version}`; }).catch(() => {});
+fetch("https://api.github.com/repos/KingButterThe3rd/nexus-dash/releases/latest", { headers: { Accept: "application/vnd.github+json" } }).then(response => response.ok ? response.json() : null).then(release => {
+  if (!release?.body?.trim()) return;
+  const remote = $("remoteChangelog"); remote.replaceChildren(); remote.hidden = false;
+  const title = document.createElement("b"); title.textContent = `LATEST PUBLISHED RELEASE · ${release.tag_name}`;
+  const notes = document.createElement("p"); notes.textContent = release.body;
+  remote.append(title, notes);
+}).catch(() => {});
+$("checkUpdates").onclick = async () => {
+  $("updateMessage").textContent = "Checking for updates...";
+  const result = await window.nexus.checkForUpdates();
+  if (!result.configured) { $("updateMessage").textContent = "Automatic updates are not configured for this build yet."; return; }
+  $("updateMessage").textContent = result.status === "error" ? result.message : `You are running the latest available version (${result.version || "current"}).`;
+};
+window.nexus.onUpdateStatus(({ status, detail }) => {
+  const messages = { checking: "Checking for updates...", available: `Version ${detail} is available.`, downloading: `Downloading update... ${detail}`, downloaded: `Version ${detail} is ready to install.`, current: `You are up to date (${detail}).`, error: `Update check failed: ${detail}` };
+  $("updateMessage").textContent = messages[status] || detail;
+  $("installUpdate").hidden = status !== "downloaded";
+  if (status === "available") window.nexus.downloadUpdate();
+});
+$("installUpdate").onclick = () => window.nexus.installUpdate();
+window.addEventListener("load", () => setTimeout(() => $("splashScreen").classList.add("splash-hidden"), 900));
+
+// URL-first media playlist. Links are validated in the renderer and again in the main process.
+const mediaHostTypes = { "youtube.com": "YOUTUBE", "www.youtube.com": "YOUTUBE", "youtu.be": "YOUTUBE", "tiktok.com": "TIKTOK", "www.tiktok.com": "TIKTOK", "vm.tiktok.com": "TIKTOK", "open.spotify.com": "SPOTIFY", "spotify.com": "SPOTIFY" };
+let mediaPlaylist = JSON.parse(localStorage.getItem("nexus-media-playlist") || "[]");
+let selectedMedia = mediaPlaylist[0] || null;
+function mediaType(url) { try { return mediaHostTypes[new URL(url).hostname.toLowerCase()] || null; } catch { return null; } }
+function mediaLabel(item) { try { const url = new URL(item.url); return `${item.type} · ${url.pathname.replace(/^\//, "").slice(0, 38) || "shared media"}`; } catch { return item.url; } }
+function renderMediaPlaylist() {
+  const list = $("mediaPlaylist"); if (!list) return; list.replaceChildren();
+  if (!mediaPlaylist.length) { list.innerHTML = '<div class="empty-state">Your saved links will appear here.</div>'; return; }
+  mediaPlaylist.forEach(item => {
+    const row = document.createElement("div"); row.className = `media-playlist-row${selectedMedia?.url === item.url ? " active" : ""}`;
+    const button = document.createElement("button"); button.className = "media-play-button"; button.textContent = "▶"; button.title = "Open media";
+    const label = document.createElement("span"); label.textContent = mediaLabel(item);
+    const remove = document.createElement("button"); remove.className = "media-remove"; remove.textContent = "×"; remove.title = "Remove from playlist";
+    button.onclick = () => { selectedMedia = item; $("trackTitle").textContent = mediaLabel(item); $("trackArtist").textContent = "Saved media link"; $("dockDevice").textContent = item.type; renderMediaPlaylist(); window.nexus.openMedia(item.url); };
+    label.onclick = button.onclick;
+    remove.onclick = () => { mediaPlaylist = mediaPlaylist.filter(entry => entry.url !== item.url); selectedMedia = mediaPlaylist[0] || null; localStorage.setItem("nexus-media-playlist", JSON.stringify(mediaPlaylist)); renderMediaPlaylist(); };
+    row.append(button, label, remove); list.append(row);
+  });
+}
+function addMediaUrl() {
+  const input = $("mediaUrlInput"), url = input.value.trim(), type = mediaType(url);
+  if (!type) { $("mediaStatus").textContent = "INVALID URL"; $("mediaMessage").textContent = "Use a YouTube, TikTok, or Spotify URL."; return; }
+  const item = { url, type, addedAt: Date.now() };
+  mediaPlaylist = [item, ...mediaPlaylist.filter(entry => entry.url !== url)].slice(0, 30);
+  selectedMedia = item; localStorage.setItem("nexus-media-playlist", JSON.stringify(mediaPlaylist)); input.value = "";
+  $("mediaStatus").textContent = type; $("mediaMessage").textContent = "Saved to your playlist. Click the play button to open it."; $("trackTitle").textContent = mediaLabel(item); $("trackArtist").textContent = "Saved media link"; $("dockDevice").textContent = type;
+  renderMediaPlaylist(); window.nexus.openMedia(url);
+}
+$("addMediaUrl").onclick = addMediaUrl;
+$("mediaUrlInput").addEventListener("keydown", event => { if (event.key === "Enter") addMediaUrl(); });
+renderMediaPlaylist();
+$("togglePlayback").onclick = () => selectedMedia && window.nexus.openMedia(selectedMedia.url);
+$("dockOpenMedia").onclick = () => selectedMedia && window.nexus.openMedia(selectedMedia.url);
+$("previousTrack").onclick = () => { if (!selectedMedia || !mediaPlaylist.length) return; const index = mediaPlaylist.findIndex(item => item.url === selectedMedia.url); selectedMedia = mediaPlaylist[(index + 1) % mediaPlaylist.length]; renderMediaPlaylist(); };
+$("nextTrack").onclick = () => { if (!selectedMedia || !mediaPlaylist.length) return; const index = mediaPlaylist.findIndex(item => item.url === selectedMedia.url); selectedMedia = mediaPlaylist[(index - 1 + mediaPlaylist.length) % mediaPlaylist.length]; renderMediaPlaylist(); };
+if (selectedMedia) { $("trackTitle").textContent = mediaLabel(selectedMedia); $("trackArtist").textContent = "Saved media link"; $("dockDevice").textContent = selectedMedia.type; }
+
+// Spotify Web Playback SDK with PKCE account connection.
+let spotifyPlayer = null;
+let spotifyDeviceId = null;
+let spotifyState = null;
+let spotifyProgressTimer = null;
+let spotifyRepeat = "off";
+let spotifyShuffle = false;
+const formatTime = ms => `${Math.floor((ms || 0) / 60000)}:${String(Math.floor(((ms || 0) % 60000) / 1000)).padStart(2, "0")}`;
+function setSpotifyStatus(text, connected = false) {
+  $("spotifyStatus").textContent = text;
+  $("disconnectSpotify").hidden = !connected;
+}
+async function spotifyApi(path, method = "GET", body = null) {
+  const info = await window.nexus.getSpotifyToken();
+  if (!info.accessToken) throw new Error("Connect your Spotify account first.");
+  const response = await fetch(`https://api.spotify.com/v1${path}`, { method, headers: { Authorization: `Bearer ${info.accessToken}`, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (!response.ok && response.status !== 204) { const data = await response.json().catch(() => ({})); throw new Error(data.error?.message || `Spotify returned ${response.status}`); }
+  return response.status === 204 ? null : response.json();
+}
+function renderSpotifyState(state) {
+  spotifyState = state;
+  const track = state?.track_window?.current_track;
+  if (track) {
+    $("trackTitle").textContent = track.name;
+    $("trackArtist").textContent = track.artists.map(a => a.name).join(", ");
+    $("trackArt").src = track.album.images?.[0]?.url || "";
+    $("trackArt").style.visibility = track.album.images?.length ? "visible" : "hidden";
+    $("totalTime").textContent = formatTime(state.duration);
+    $("dockDevice").textContent = state.paused ? "PAUSED" : "PLAYING";
+    $("togglePlayback").textContent = state.paused ? "▶" : "Ⅱ";
+  }
+  if (state) { $("trackProgress").max = Math.max(1, state.duration || 1); $("trackProgress").value = state.position || 0; $("elapsedTime").textContent = formatTime(state.position); }
+}
+async function initializeSpotifyPlayer() {
+  if (spotifyPlayer || !window.Spotify) return;
+  spotifyPlayer = new Spotify.Player({ name: "NEXUS DASH", volume: 0.8, getOAuthToken: async cb => { const t = await window.nexus.getSpotifyToken(); if (t.accessToken) cb(t.accessToken); } });
+  spotifyPlayer.addListener("ready", async ({ device_id }) => {
+    spotifyDeviceId = device_id;
+    setSpotifyStatus("CONNECTED", true);
+    $("spotifyMessage").textContent = "Spotify connected. Use Spotify's device picker or start playback here.";
+    try { await spotifyApi("/me/player", "PUT", { device_ids: [device_id], play: false }); } catch (e) { $("spotifyMessage").textContent = e.message; }
+  });
+  spotifyPlayer.addListener("not_ready", () => { spotifyDeviceId = null; setSpotifyStatus("RECONNECTING", true); });
+  spotifyPlayer.addListener("player_state_changed", renderSpotifyState);
+  spotifyPlayer.addListener("authentication_error", ({ message }) => { $("spotifyMessage").textContent = message; });
+  spotifyPlayer.addListener("account_error", ({ message }) => { $("spotifyMessage").textContent = message || "Spotify Premium is required for in-app playback."; });
+  spotifyPlayer.addListener("initialization_error", ({ message }) => { $("spotifyMessage").textContent = message; });
+  await spotifyPlayer.connect();
+  clearInterval(spotifyProgressTimer);
+  spotifyProgressTimer = setInterval(async () => { if (!spotifyPlayer) return; const state = await spotifyPlayer.getCurrentState(); if (state) renderSpotifyState(state); }, 1000);
+}
+window.onSpotifyWebPlaybackSDKReady = () => { window.spotifySdkReady = true; };
+$("connectSpotify").onclick = async () => {
+  const clientId = $("spotifyClientId").value.trim();
+  if (!clientId) { $("spotifyMessage").textContent = "Add your Spotify Client ID first. See the setup instructions in README.md."; return; }
+  localStorage.setItem("nexus-spotify-client-id", clientId);
+  $("connectSpotify").disabled = true;
+  try {
+    await window.nexus.connectSpotify(clientId);
+    setSpotifyStatus("WAITING FOR SIGN-IN");
+    $("spotifyMessage").textContent = "Finish signing in on Spotify's website. Return here after approval.";
+    const started = Date.now();
+    const poll = setInterval(async () => {
+      try {
+        const info = await window.nexus.getSpotifyToken();
+        if (info.connected && info.accessToken) { clearInterval(poll); setSpotifyStatus("AUTHENTICATED", true); if (window.Spotify) await initializeSpotifyPlayer(); else { const waitSdk = setInterval(async () => { if (window.Spotify) { clearInterval(waitSdk); await initializeSpotifyPlayer(); } }, 500); } }
+        else if (Date.now() - started > 180000) { clearInterval(poll); $("spotifyMessage").textContent = "Sign-in timed out. Press CONNECT ACCOUNT to try again."; }
+      } catch (e) { clearInterval(poll); $("spotifyMessage").textContent = e.message; }
+    }, 900);
+  } catch (e) { $("spotifyMessage").textContent = e.message; }
+  finally { $("connectSpotify").disabled = false; }
+};
+$("disconnectSpotify").onclick = async () => { if (spotifyPlayer) { spotifyPlayer.disconnect(); spotifyPlayer = null; } await window.nexus.disconnectSpotify(); setSpotifyStatus("NOT CONNECTED"); $("trackTitle").textContent = "Not playing"; $("trackArtist").textContent = "Connect Spotify to get started"; $("trackArt").src = ""; $("spotifyMessage").textContent = "Spotify disconnected."; };
+$("openSpotify").onclick = () => window.nexus.openSpotify();
+$("dockOpenSpotify").onclick = () => window.nexus.openSpotify();
+$("togglePlayback").onclick = () => spotifyPlayer?.togglePlay();
+$("nextTrack").onclick = () => spotifyPlayer?.nextTrack();
+$("previousTrack").onclick = () => spotifyPlayer?.previousTrack();
+$("shuffleTrack").onclick = async () => { try { spotifyShuffle = !spotifyShuffle; await spotifyApi(`/me/player/shuffle?state=${spotifyShuffle}`, "PUT"); $("shuffleTrack").classList.toggle("active", spotifyShuffle); } catch (e) { $("spotifyMessage").textContent = e.message; } };
+$("repeatTrack").onclick = async () => { try { spotifyRepeat = spotifyRepeat === "off" ? "context" : spotifyRepeat === "context" ? "track" : "off"; await spotifyApi(`/me/player/repeat?state=${spotifyRepeat}`, "PUT"); $("repeatTrack").classList.toggle("active", spotifyRepeat !== "off"); } catch (e) { $("spotifyMessage").textContent = e.message; } };
+$("trackProgress").addEventListener("change", async e => { if (spotifyPlayer) await spotifyPlayer.seek(Number(e.target.value)); });
+
+async function searchSpotifyTracks() {
+  const query = $("spotifySearchInput").value.trim();
+  if (!query) return;
+  const results = $("spotifySearchResults");
+  results.textContent = "Searching Spotify...";
+  try {
+    const data = await spotifyApi(`/search?type=track&limit=6&q=${encodeURIComponent(query)}`);
+    results.replaceChildren();
+    for (const track of data.tracks.items) {
+      const button = document.createElement("button");
+      button.className = "spotify-result";
+      const art = document.createElement("img"); art.src = track.album.images?.[2]?.url || track.album.images?.[0]?.url || ""; art.alt = "";
+      const label = document.createElement("span"); label.textContent = `${track.name} · ${track.artists.map(a => a.name).join(", ")}`;
+      button.append(art, label);
+      button.onclick = async () => {
+        try {
+          if (!spotifyDeviceId) throw new Error("Wait for the NEXUS DASH Spotify player to connect.");
+          await spotifyApi(`/me/player/play?device_id=${encodeURIComponent(spotifyDeviceId)}`, "PUT", { uris: [track.uri] });
+          $("spotifyMessage").textContent = `Playing ${track.name}`;
+        } catch (e) { $("spotifyMessage").textContent = e.message; }
+      };
+      results.append(button);
+    }
+    if (!data.tracks.items.length) results.textContent = "No matching tracks found.";
+  } catch (e) { results.textContent = e.message; }
+}
+$("spotifySearchButton").onclick = searchSpotifyTracks;
+$("spotifySearchInput").addEventListener("keydown", e => { if (e.key === "Enter") searchSpotifyTracks(); });
+
+const savedSpotifyClient = localStorage.getItem("nexus-spotify-client-id"); if (savedSpotifyClient) $("spotifyClientId").value = savedSpotifyClient;
+
+// Keep the dock URL-first even when the legacy Spotify controls are present for compatibility.
+$("togglePlayback").onclick = () => selectedMedia && window.nexus.openMedia(selectedMedia.url);
+$("dockOpenSpotify").onclick = () => selectedMedia && window.nexus.openMedia(selectedMedia.url);
+$("previousTrack").onclick = () => { if (!selectedMedia || !mediaPlaylist.length) return; const index = mediaPlaylist.findIndex(item => item.url === selectedMedia.url); selectedMedia = mediaPlaylist[(index + 1) % mediaPlaylist.length]; renderMediaPlaylist(); };
+$("nextTrack").onclick = () => { if (!selectedMedia || !mediaPlaylist.length) return; const index = mediaPlaylist.findIndex(item => item.url === selectedMedia.url); selectedMedia = mediaPlaylist[(index - 1 + mediaPlaylist.length) % mediaPlaylist.length]; renderMediaPlaylist(); };
