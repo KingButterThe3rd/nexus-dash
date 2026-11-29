@@ -44,10 +44,10 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            command: npm run build:win
+            command: npm run build:win -- --publish never
             folder: windows
           - os: macos-latest
-            command: npm run build:mac
+            command: npm run build:mac -- --publish never
             folder: macos
     runs-on: ${{ matrix.os }}
     steps:
