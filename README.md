@@ -10,7 +10,7 @@
 
 The packaged app checks the GitHub Releases page for `KingButterThe3rd/nexus-dash`, downloads updates in the background, and installs them after restart. Set `NEXUS_UPDATE_FEED_URL` only if you want to override GitHub with another HTTPS update server.
 
-To publish a release, build the Windows or macOS artifacts and upload all generated installer files, metadata files, and blockmaps to a GitHub Release tagged with the same version, such as `v1.4.0`. The release must be marked as a normal release rather than a draft or prerelease.
+To publish a release, open the repository's **Actions** tab, choose **Build and publish NEXUS DASH**, select **Run workflow**, and optionally enter release notes. The workflow increments the patch version, builds Windows and macOS artifacts on their native runners, and publishes a normal GitHub Release with the installers and update metadata. Installed copies will find that release the next time they check for updates.
 
 For production macOS updates, distribute a signed/notarized application. Windows updates should also be code-signed for a smoother user experience.
 
