@@ -1,6 +1,6 @@
 {
   "name": "nexus-dash",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "A futuristic cross-platform personal dashboard with reminders, media playlists, updates, and app launching",
   "main": "main.js",
   "scripts": {
@@ -32,11 +32,17 @@
       "releaseType": "release"
     },
     "win": {
-      "target": ["nsis", "portable"],
+      "target": [
+        "nsis",
+        "portable"
+      ],
       "icon": "assets/nexus-icon.ico"
     },
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "category": "public.app-category.productivity",
       "hardenedRuntime": true,
       "gatekeeperAssess": false
@@ -44,7 +50,10 @@
     "dmg": {
       "title": "NEXUS DASH",
       "iconSize": 96,
-      "window": { "width": 540, "height": 360 }
+      "window": {
+        "width": 540,
+        "height": 360
+      }
     },
     "artifactName": "NEXUS-DASH-${version}-${os}-${arch}.${ext}",
     "nsis": {
