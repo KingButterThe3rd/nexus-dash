@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>NEXUS DASH</title>
   <link rel="stylesheet" href="styles.css">
+<style>
+.focus-music-card{grid-column:1/-1}.focus-player{min-height:190px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#050b17;display:grid;place-items:center;overflow:hidden}.focus-player iframe{width:100%;height:240px;border:0}.focus-music-card>.text-button{margin-top:10px}.notes-panel{min-height:420px}.notes-input{width:100%;min-height:330px;resize:vertical;background:#080f1f;border:1px solid var(--line);border-radius:8px;padding:16px;color:var(--text);font:18px Rajdhani;line-height:1.5;outline:none}.notes-input:focus{border-color:var(--cyan);box-shadow:0 0 15px #52e7ff18}.notes-footer{display:flex;align-items:center;justify-content:space-between;margin-top:12px}.habits-panel{max-width:850px}.habit-list{display:grid;gap:8px;margin:20px 0}.habit-row{display:flex;align-items:center;gap:12px;padding:15px;background:rgba(21,35,62,.6);border:1px solid #7397d51c;border-radius:9px;color:var(--text);font-size:18px;cursor:pointer}.habit-row input{width:18px;height:18px;accent-color:var(--cyan)}.habit-row span.done{text-decoration:line-through;color:var(--muted)}
+</style>
 </head>
 <body>
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
@@ -26,6 +29,8 @@
         <button class="tab-button" data-tab="reminders">REMINDERS</button>
         <button class="tab-button" data-tab="apps">APPS</button>
         <button class="tab-button" data-tab="focus">FOCUS</button>
+        <button class="tab-button" data-tab="notes">NOTES</button>
+        <button class="tab-button" data-tab="habits">HABITS</button>
       </nav>
 
       <div class="tab-view active" data-view="dashboard">
@@ -151,7 +156,24 @@
             <div id="priorityList" class="priority-list"></div>
             <p class="spotify-note">Your priorities are saved on this PC.</p>
           </article>
+          <article class="panel focus-music-card">
+            <div class="panel-heading"><span>FOCUS MUSIC</span><span class="pill" id="focusMusicStatus">OPTIONAL</span></div>
+            <p class="spotify-note">Paste a YouTube or Spotify music link to listen while your timer runs.</p>
+            <div class="priority-entry"><input id="focusMusicUrl" class="spotify-input" type="url" placeholder="Paste a YouTube or Spotify URL"><button id="loadFocusMusic" class="choose-btn">LOAD</button></div>
+            <div class="focus-player"><iframe id="focusMusicFrame" title="Focus music player" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" hidden></iframe><div id="focusMusicEmpty" class="empty-state">Your music player will appear here.</div></div>
+            <button id="openFocusMusic" class="text-button" hidden>OPEN LINK IN BROWSER â†—</button>
+          </article>
         </section>
+      </div>
+
+      <div class="tab-view" data-view="notes">
+        <section class="page-intro"><div class="eyebrow">PERSONAL MEMORY <span class="live-dot"></span></div><h1>NOTES</h1><p>Keep ideas, lists, and reference text close by. Notes stay on this PC.</p></section>
+        <section class="panel notes-panel"><div class="panel-heading"><span>SCRATCHPAD</span><span class="pill" id="notesStatus">SAVED</span></div><textarea id="notesInput" class="notes-input" placeholder="Write anything you want to remember..."></textarea><div class="notes-footer"><span class="spotify-note">Saved automatically while you type.</span><button id="clearNotes" class="text-button">CLEAR NOTES</button></div></section>
+      </div>
+
+      <div class="tab-view" data-view="habits">
+        <section class="page-intro"><div class="eyebrow">SMALL WINS <span class="live-dot"></span></div><h1>HABITS</h1><p>Check off a few simple habits and build a streak for today.</p></section>
+        <section class="panel habits-panel"><div class="panel-heading"><span>TODAY'S HABITS</span><span class="pill" id="habitCount">0 / 4 DONE</span></div><div id="habitList" class="habit-list"></div><button id="resetHabits" class="text-button">RESET TODAY</button></section>
       </div>
 
       <footer class="footer">

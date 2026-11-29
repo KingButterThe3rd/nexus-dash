@@ -220,6 +220,79 @@ document.querySelectorAll("[data-minutes]").forEach(button => button.addEventLis
 $("addPriority").onclick = addPriority;
 $("priorityInput").addEventListener("keydown", event => { if (event.key === "Enter") addPriority(); });
 renderFocusTime(); renderPriorities();
+
+function focusMusicEmbed(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtube.com")) {
+      const videoId = parsed.searchParams.get("v") || parsed.pathname.match(/\/(?:shorts|embed)\/([^/?]+)/)?.[1];
+      if (videoId) return `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+    }
+    if (parsed.hostname === "youtu.be") {
+      const videoId = parsed.pathname.slice(1).split("/")[0];
+      if (videoId) return `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+    }
+    if (parsed.hostname.includes("open.spotify.com")) {
+      const match = parsed.pathname.match(/\/(track|album|playlist|episode|show)\/([^/?]+)/);
+      if (match) return `https://open.spotify.com/embed/${match[1]}/${match[2]}?utm_source=generator&theme=0`;
+    }
+  } catch { return null; }
+  return null;
+}
+function loadFocusMusic() {
+  const input = $("focusMusicUrl"), url = input.value.trim(), embedded = focusMusicEmbed(url);
+  if (!embedded) {
+    $("focusMusicStatus").textContent = "NOT SUPPORTED";
+    $("focusMusicEmpty").textContent = "Use a YouTube or Spotify link for the in-app player.";
+    $("focusMusicEmpty").hidden = false;
+    $("focusMusicFrame").hidden = true;
+    $("openFocusMusic").hidden = true;
+    return;
+  }
+  $("focusMusicFrame").src = embedded;
+  $("focusMusicFrame").hidden = false;
+  $("focusMusicEmpty").hidden = true;
+  $("openFocusMusic").hidden = false;
+  $("openFocusMusic").onclick = () => window.nexus.openMedia(url);
+  $("focusMusicStatus").textContent = "PLAYING";
+  localStorage.setItem("nexus-focus-music-url", url);
+}
+$("loadFocusMusic").onclick = loadFocusMusic;
+$("focusMusicUrl").addEventListener("keydown", event => { if (event.key === "Enter") loadFocusMusic(); });
+const savedFocusMusic = localStorage.getItem("nexus-focus-music-url");
+if (savedFocusMusic) { $("focusMusicUrl").value = savedFocusMusic; loadFocusMusic(); }
+
+const notesInput = $("notesInput");
+notesInput.value = localStorage.getItem("nexus-notes") || "";
+notesInput.addEventListener("input", () => {
+  localStorage.setItem("nexus-notes", notesInput.value);
+  $("notesStatus").textContent = "SAVED";
+});
+$("clearNotes").onclick = () => {
+  notesInput.value = "";
+  localStorage.removeItem("nexus-notes");
+  $("notesStatus").textContent = "CLEARED";
+};
+
+const habitDefaults = ["Drink water", "Move for 10 minutes", "Read or learn", "Tidy one small area"];
+let habits;
+try { habits = JSON.parse(localStorage.getItem("nexus-habits") || "null"); } catch { habits = null; }
+habits = Array.isArray(habits) && habits.length ? habits : habitDefaults.map(text => ({ text, done: false }));
+function renderHabits() {
+  const list = $("habitList"); list.replaceChildren();
+  const done = habits.filter(habit => habit.done).length;
+  $("habitCount").textContent = `${done} / ${habits.length} DONE`;
+  habits.forEach(habit => {
+    const row = document.createElement("label"); row.className = "habit-row";
+    const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!habit.done;
+    const text = document.createElement("span"); text.textContent = habit.text; text.className = habit.done ? "done" : "";
+    checkbox.onchange = () => { habit.done = checkbox.checked; localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); };
+    row.append(checkbox, text); list.append(row);
+  });
+}
+$("resetHabits").onclick = () => { habits.forEach(habit => { habit.done = false; }); localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); };
+renderHabits();
+
 $("notifyBtn").onclick=()=>window.nexus.notify("Your NEXUS command center is ready.");
 $("fullscreenBtn").onclick=()=>window.nexus.exitFullscreen();
 
