@@ -13,3 +13,9 @@
 ## 1.3.0
 
 - Added settings, custom backgrounds, themes, startup controls, and the original Spotify integration.
+## Next release
+
+- Added a daily briefing strip with live task, event, and habit totals.
+- Added a searchable command palette with Ctrl/Cmd+K keyboard access.
+- Added keyboard navigation and responsive styling for the workspace launcher.
+

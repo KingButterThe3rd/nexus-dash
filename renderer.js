@@ -108,7 +108,7 @@ $("nextMonth").onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);renderCalen
 $("addEvent").onclick=()=>{
   const value=$("eventInput").value.trim();if(!value)return;
   const key=dateKey(selectedDate);events[key]=events[key]||[];events[key].push(value);
-  localStorage.setItem("nexus-events",JSON.stringify(events));$("eventInput").value="";renderCalendar();
+  localStorage.setItem("nexus-events",JSON.stringify(events));$("eventInput").value="";renderCalendar();updateTodayBriefing();
 };
 renderCalendar();
 
@@ -294,7 +294,7 @@ function renderHabits() {
     const row = document.createElement("label"); row.className = "habit-row";
     const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!habit.done;
     const text = document.createElement("span"); text.textContent = habit.text; text.className = habit.done ? "done" : "";
-    checkbox.onchange = () => { habit.done = checkbox.checked; localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); };
+    checkbox.onchange = () => { habit.done = checkbox.checked; localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); updateTodayBriefing(); };
     row.append(checkbox, text); list.append(row);
   });
 }
@@ -314,19 +314,77 @@ function renderTasks() {
     const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!task.done;
     const text = document.createElement("span"); text.textContent = task.text; text.className = task.done ? "done" : "";
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remove task";
-    checkbox.onchange = () => { task.done = checkbox.checked; localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
-    remove.onclick = () => { tasks.splice(index, 1); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
+    checkbox.onchange = () => { task.done = checkbox.checked; localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); updateTodayBriefing(); };
+    remove.onclick = () => { tasks.splice(index, 1); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); updateTodayBriefing(); };
     row.append(checkbox, text, remove); list.append(row);
   });
 }
 function addTask() {
   const input = $("taskInput"), text = input.value.trim(); if (!text) return;
-  tasks.push({ text, done: false }); tasks = tasks.slice(-30); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = ""; renderTasks();
+  tasks.push({ text, done: false }); tasks = tasks.slice(-30); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = ""; renderTasks(); updateTodayBriefing();
 }
 $("addTask").onclick = addTask;
 $("taskInput").addEventListener("keydown", event => { if (event.key === "Enter") addTask(); });
 $("clearCompletedTasks").onclick = () => { tasks = tasks.filter(task => !task.done); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
 renderTasks();
+
+function updateTodayBriefing() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "GOOD MORNING" : hour < 18 ? "GOOD AFTERNOON" : "GOOD EVENING";
+  const openTasks = tasks.filter(task => !task.done).length;
+  const doneHabits = habits.filter(habit => habit.done).length;
+  const todayEvents = events[dateKey(new Date())]?.length || 0;
+  $("greetingText").textContent = greeting;
+  $("briefingText").textContent = openTasks ? `You have ${openTasks} ${openTasks === 1 ? "task" : "tasks"} waiting. Make the next move count.` : "Your task list is clear. Choose a focus and make something great.";
+  $("todayTaskStat").textContent = openTasks;
+  $("todayEventStat").textContent = todayEvents;
+  $("todayHabitStat").textContent = `${habits.length ? Math.round(doneHabits / habits.length * 100) : 0}%`;
+}
+updateTodayBriefing();
+
+const commandItems = [
+  ["dashboard", "DASHBOARD", "Clock, weather, calendar, apps, and performance", "N"],
+  ["reminders", "REMINDERS", "Sticky notes and tomorrow planning", "R"],
+  ["apps", "APPS", "Recent destinations and session time", "A"],
+  ["focus", "FOCUS", "Timer, priorities, and focus music", "F"],
+  ["notes", "NOTES", "Private scratchpad saved on this PC", "N"],
+  ["habits", "HABITS", "Build a simple daily streak", "H"],
+  ["tasks", "TASKS", "Track what needs your attention", "T"],
+  ["updates", "UPDATES", "Changelog and automatic update check", "U"],
+  ["creator", "ABOUT THE CREATOR", "Meet Blue Inferno and join the Discord", "C"],
+  ["more", "MORE", "Browse every NEXUS workspace", "⋯"]
+];
+const commandBackdrop = $("commandBackdrop"), commandInput = $("commandInput"), commandResults = $("commandResults");
+let commandSelection = 0, visibleCommands = commandItems;
+function renderCommands(query = "") {
+  const needle = query.trim().toLowerCase();
+  visibleCommands = commandItems.filter(([, name, description]) => !needle || `${name} ${description}`.toLowerCase().includes(needle));
+  commandSelection = Math.min(commandSelection, Math.max(0, visibleCommands.length - 1));
+  commandResults.replaceChildren();
+  visibleCommands.forEach(([tab, name, description, icon], index) => {
+    const item = document.createElement("button"); item.className = `command-item${index === commandSelection ? " selected" : ""}`;
+    item.innerHTML = `<span class="command-icon">${icon}</span><span><b>${name}</b><small>${description}</small></span>`;
+    item.onclick = () => { switchTab(tab); closeCommands(); };
+    commandResults.append(item);
+  });
+  if (!visibleCommands.length) commandResults.innerHTML = '<div class="empty-state">No matching commands.</div>';
+}
+function openCommands() { commandBackdrop.classList.add("visible"); commandInput.value = ""; renderCommands(); setTimeout(() => commandInput.focus(), 0); }
+function closeCommands() { commandBackdrop.classList.remove("visible"); }
+function chooseCommand() { if (visibleCommands[commandSelection]) { switchTab(visibleCommands[commandSelection][0]); closeCommands(); } }
+$("commandPaletteBtn").onclick = openCommands;
+$("closeCommand").onclick = closeCommands;
+commandBackdrop.addEventListener("click", event => { if (event.target === commandBackdrop) closeCommands(); });
+commandInput.addEventListener("input", () => { commandSelection = 0; renderCommands(commandInput.value); });
+commandInput.addEventListener("keydown", event => {
+  if (event.key === "ArrowDown") { event.preventDefault(); commandSelection = Math.min(commandSelection + 1, visibleCommands.length - 1); renderCommands(commandInput.value); }
+  if (event.key === "ArrowUp") { event.preventDefault(); commandSelection = Math.max(commandSelection - 1, 0); renderCommands(commandInput.value); }
+  if (event.key === "Enter") { event.preventDefault(); chooseCommand(); }
+});
+document.addEventListener("keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openCommands(); }
+  if (event.key === "Escape" && commandBackdrop.classList.contains("visible")) closeCommands();
+});
 
 $("notifyBtn").onclick=()=>window.nexus.notify("Your NEXUS command center is ready.");
 $("fullscreenBtn").onclick=()=>window.nexus.exitFullscreen();

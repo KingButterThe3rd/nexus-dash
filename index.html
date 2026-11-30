@@ -31,9 +31,17 @@
       <nav class="tab-bar" aria-label="Dashboard sections">
         <button class="tab-button active" data-tab="dashboard">DASHBOARD</button>
         <button class="tab-button" data-tab="more">MORE</button>
+        <button class="command-hint" id="commandPaletteBtn" title="Open command palette">⌘ K <span>COMMANDS</span></button>
       </nav>
 
       <div class="tab-view active" data-view="dashboard">
+      <section class="today-strip" aria-label="Today at a glance">
+        <div class="today-copy"><span class="eyebrow">NEXUS BRIEFING</span><b id="greetingText">WELCOME BACK</b><small id="briefingText">Your command center is ready.</small></div>
+        <div class="today-stat"><span id="todayTaskStat">0</span><small>OPEN TASKS</small></div>
+        <div class="today-stat"><span id="todayEventStat">0</span><small>EVENTS TODAY</small></div>
+        <div class="today-stat"><span id="todayHabitStat">0%</span><small>HABITS DONE</small></div>
+        <button class="briefing-action" data-open-tab="tasks">OPEN TODAY <span>→</span></button>
+      </section>
       <section class="hero-grid">
         <article class="panel clock-panel">
           <div class="eyebrow">LOCAL TIME <span class="live-dot"></span></div>
@@ -252,6 +260,14 @@
         <label class="switch"><input type="checkbox" id="startupToggle"><span class="switch-slider"></span></label>
       </div>
       <div class="settings-footer" id="settingsStatus">Settings are saved automatically.</div>
+    </section>
+  </div>
+  <div class="command-backdrop" id="commandBackdrop" role="dialog" aria-modal="true" aria-labelledby="commandTitle">
+    <section class="command-modal">
+      <div class="command-header"><div><div class="eyebrow">NEXUS SHORTCUTS</div><h2 id="commandTitle">COMMAND PALETTE</h2></div><button class="icon-btn" id="closeCommand" aria-label="Close command palette">×</button></div>
+      <input id="commandInput" class="command-input" type="search" placeholder="Search tabs and actions..." autocomplete="off">
+      <div id="commandResults" class="command-results"></div>
+      <p class="command-footer"><kbd>↑</kbd><kbd>↓</kbd> navigate <kbd>ENTER</kbd> open <kbd>ESC</kbd> close</p>
     </section>
   </div>
   <div class="music-dock" id="musicDock">
