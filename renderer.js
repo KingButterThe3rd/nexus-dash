@@ -113,14 +113,15 @@ $("addEvent").onclick=()=>{
 renderCalendar();
 
 // Tab navigation keeps the dashboard, reminders, and app history in one window.
-document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => {
-  const tab = button.dataset.tab;
-  document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item === button));
+function switchTab(tab) {
+  document.querySelectorAll(".tab-button").forEach(item => item.classList.toggle("active", item.dataset.tab === tab));
   document.querySelectorAll("[data-view]").forEach(view => view.classList.toggle("active", view.dataset.view === tab));
   if (tab === "apps") renderRecentApps();
-}));
+}
+
+document.querySelectorAll("[data-tab]").forEach(button => button.addEventListener("click", () => switchTab(button.dataset.tab)));
 document.querySelectorAll("[data-open-tab]").forEach(card => card.addEventListener("click", () => {
-  document.querySelector(`[data-tab="${card.dataset.openTab}"]`)?.click();
+  switchTab(card.dataset.openTab);
 }));
 
 const reminderFields = [
