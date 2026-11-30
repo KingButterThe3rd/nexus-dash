@@ -42,6 +42,23 @@
         <div class="today-stat"><span id="todayHabitStat">0%</span><small>HABITS DONE</small></div>
         <button class="briefing-action" data-open-tab="tasks">OPEN TODAY <span>→</span></button>
       </section>
+      <section class="mission-board" aria-label="Mission control">
+        <article class="panel momentum-card">
+          <div class="panel-heading"><span>DAILY MOMENTUM</span><span class="pill" id="momentumLabel">BUILDING</span></div>
+          <div class="momentum-content"><div class="momentum-ring" id="momentumRing"><strong id="momentumValue">0%</strong><small>READY</small></div><div class="momentum-copy"><b id="momentumTitle">Your day is a blank canvas.</b><p id="momentumDetail">Complete a habit, finish a task, or add an event to build momentum.</p><button class="text-button" data-open-tab="habits">BUILD MOMENTUM →</button></div></div>
+        </article>
+        <article class="panel next-move-card">
+          <div class="panel-heading"><span>NEXT MOVE</span><span class="pill">AI-FREE SMART PICK</span></div>
+          <div class="next-move-body"><span class="next-move-icon" id="nextMoveIcon">→</span><div><small id="nextMoveType">YOUR NEXT ACTION</small><b id="nextMoveText">Add your first task to get a recommendation.</b></div></div>
+          <button class="choose-btn" id="nextMoveButton" data-open-tab="tasks">OPEN TASKS</button>
+        </article>
+        <article class="panel capture-card">
+          <div class="panel-heading"><span>QUICK CAPTURE</span><span class="pill">INBOX</span></div>
+          <p>Got an idea? Drop it here and keep moving.</p>
+          <div class="capture-row"><input id="quickCaptureInput" class="spotify-input" placeholder="Capture a task in seconds..." maxlength="120"><button id="quickCaptureButton" class="choose-btn">SAVE</button></div>
+          <span class="capture-status" id="captureStatus">Press Enter to save.</span>
+        </article>
+      </section>
       <section class="hero-grid">
         <article class="panel clock-panel">
           <div class="eyebrow">LOCAL TIME <span class="live-dot"></span></div>

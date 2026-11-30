@@ -298,7 +298,7 @@ function renderHabits() {
     row.append(checkbox, text); list.append(row);
   });
 }
-$("resetHabits").onclick = () => { habits.forEach(habit => { habit.done = false; }); localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); };
+$("resetHabits").onclick = () => { habits.forEach(habit => { habit.done = false; }); localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); updateTodayBriefing(); };
 renderHabits();
 
 let tasks;
@@ -325,7 +325,7 @@ function addTask() {
 }
 $("addTask").onclick = addTask;
 $("taskInput").addEventListener("keydown", event => { if (event.key === "Enter") addTask(); });
-$("clearCompletedTasks").onclick = () => { tasks = tasks.filter(task => !task.done); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
+$("clearCompletedTasks").onclick = () => { tasks = tasks.filter(task => !task.done); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); updateTodayBriefing(); };
 renderTasks();
 
 function updateTodayBriefing() {
@@ -339,8 +339,59 @@ function updateTodayBriefing() {
   $("todayTaskStat").textContent = openTasks;
   $("todayEventStat").textContent = todayEvents;
   $("todayHabitStat").textContent = `${habits.length ? Math.round(doneHabits / habits.length * 100) : 0}%`;
+  updateMissionControl();
 }
 updateTodayBriefing();
+
+function updateMissionControl() {
+  const openTasks = tasks.filter(task => !task.done);
+  const doneHabits = habits.filter(habit => habit.done).length;
+  const todayEvents = events[dateKey(new Date())]?.length || 0;
+  const totalHabits = habits.length || 1;
+  const taskScore = tasks.length ? Math.round((tasks.length - openTasks.length) / tasks.length * 100) : 0;
+  const habitScore = Math.round(doneHabits / totalHabits * 100);
+  const momentum = Math.round(taskScore * .45 + habitScore * .4 + (todayEvents ? 15 : 0));
+  const ring = $("momentumRing");
+  if (!ring) return;
+  ring.style.setProperty("--momentum", `${momentum}%`);
+  $("momentumValue").textContent = `${momentum}%`;
+  $("momentumLabel").textContent = momentum >= 75 ? "LOCKED IN" : momentum >= 35 ? "BUILDING" : "READY";
+  $("momentumTitle").textContent = momentum >= 75 ? "You are in the zone." : momentum >= 35 ? "You have momentum." : "Your day is a blank canvas.";
+  $("momentumDetail").textContent = momentum >= 75 ? "Strong work. Protect the streak and finish with intention." : `${doneHabits}/${totalHabits} habits done · ${openTasks.length} tasks open · ${todayEvents} events today.`;
+  const next = openTasks[0];
+  if (next) {
+    $("nextMoveIcon").textContent = "T";
+    $("nextMoveType").textContent = "NEXT TASK";
+    $("nextMoveText").textContent = next.text;
+    $("nextMoveButton").textContent = "OPEN TASKS";
+    $("nextMoveButton").dataset.openTab = "tasks";
+  } else if (habits.some(habit => !habit.done)) {
+    $("nextMoveIcon").textContent = "H";
+    $("nextMoveType").textContent = "NEXT HABIT";
+    $("nextMoveText").textContent = habits.find(habit => !habit.done).text;
+    $("nextMoveButton").textContent = "OPEN HABITS";
+    $("nextMoveButton").dataset.openTab = "habits";
+  } else {
+    $("nextMoveIcon").textContent = "✓";
+    $("nextMoveType").textContent = "STATUS";
+    $("nextMoveText").textContent = "Everything important is handled.";
+    $("nextMoveButton").textContent = "OPEN FOCUS";
+    $("nextMoveButton").dataset.openTab = "focus";
+  }
+}
+
+function quickCapture() {
+  const input = $("quickCaptureInput"), text = input.value.trim();
+  if (!text) return;
+  tasks.push({ text, done: false }); tasks = tasks.slice(-30);
+  localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = "";
+  $("captureStatus").textContent = "TASK SAVED TO YOUR INBOX";
+  $("captureStatus").classList.add("success");
+  renderTasks(); updateTodayBriefing();
+  setTimeout(() => { $("captureStatus").textContent = "Press Enter to save."; $("captureStatus").classList.remove("success"); }, 2400);
+}
+$("quickCaptureButton").onclick = quickCapture;
+$("quickCaptureInput").addEventListener("keydown", event => { if (event.key === "Enter") quickCapture(); });
 
 const commandItems = [
   ["dashboard", "DASHBOARD", "Clock, weather, calendar, apps, and performance", "N"],
