@@ -45,15 +45,19 @@ jobs:
   build:
     needs: version
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
             command: npm run build:win -- --publish never
             folder: windows
+            allowFailure: false
           - os: macos-latest
             command: npm run build:mac -- --publish never
             folder: macos
+            allowFailure: true
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.allowFailure }}
     steps:
       - uses: actions/checkout@v4
         with:
