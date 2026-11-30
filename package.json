@@ -59,7 +59,7 @@
       "artifactName": "NEXUS-DASH-${version}-setup-${arch}.${ext}",
       "oneClick": false,
       "perMachine": false,
-      "allowElevation": true,
+      "allowElevation": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "menuCategory": "NEXUS DASH",
