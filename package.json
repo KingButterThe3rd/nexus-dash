@@ -34,7 +34,6 @@
     "win": {
       "target": "nsis",
       "icon": "assets/nexus-icon.ico",
-      "publisherName": "KingButterThe3rd",
       "requestedExecutionLevel": "asInvoker"
     },
     "mac": {
