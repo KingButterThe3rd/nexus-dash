@@ -93,7 +93,7 @@ function renderCalendar() {
     e.className="cal-cell";e.textContent=d;
     if(key===dateKey(new Date()))e.classList.add("today");
     if(key===dateKey(selectedDate))e.classList.add("selected");
-    if(events[key]?.length)e.style.color="#c39cff";
+    if(events[key]?.length)e.classList.add("has-reminder");
     e.addEventListener("click",()=>{selectedDate=date;renderCalendar();renderEvents();});
     grid.append(e);
   }
@@ -293,6 +293,33 @@ function renderHabits() {
 $("resetHabits").onclick = () => { habits.forEach(habit => { habit.done = false; }); localStorage.setItem("nexus-habits", JSON.stringify(habits)); renderHabits(); };
 renderHabits();
 
+let tasks;
+try { tasks = JSON.parse(localStorage.getItem("nexus-tasks") || "[]"); } catch { tasks = []; }
+if (!Array.isArray(tasks)) tasks = [];
+function renderTasks() {
+  const list = $("taskList"); list.replaceChildren();
+  const open = tasks.filter(task => !task.done).length;
+  $("taskCount").textContent = `${open} OPEN`;
+  if (!tasks.length) { list.innerHTML = '<div class="empty-state">Add a task to get started.</div>'; return; }
+  tasks.forEach((task, index) => {
+    const row = document.createElement("div"); row.className = "task-row";
+    const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!task.done;
+    const text = document.createElement("span"); text.textContent = task.text; text.className = task.done ? "done" : "";
+    const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remove task";
+    checkbox.onchange = () => { task.done = checkbox.checked; localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
+    remove.onclick = () => { tasks.splice(index, 1); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
+    row.append(checkbox, text, remove); list.append(row);
+  });
+}
+function addTask() {
+  const input = $("taskInput"), text = input.value.trim(); if (!text) return;
+  tasks.push({ text, done: false }); tasks = tasks.slice(-30); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = ""; renderTasks();
+}
+$("addTask").onclick = addTask;
+$("taskInput").addEventListener("keydown", event => { if (event.key === "Enter") addTask(); });
+$("clearCompletedTasks").onclick = () => { tasks = tasks.filter(task => !task.done); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); };
+renderTasks();
+
 $("notifyBtn").onclick=()=>window.nexus.notify("Your NEXUS command center is ready.");
 $("fullscreenBtn").onclick=()=>window.nexus.exitFullscreen();
 
@@ -373,6 +400,7 @@ $("checkUpdates").onclick = async () => {
   if (!result.configured) { $("updateMessage").textContent = "Automatic updates are not configured for this build yet."; return; }
   $("updateMessage").textContent = result.status === "error" ? result.message : `You are running the latest available version (${result.version || "current"}).`;
 };
+$("updatesCheckButton").onclick = openChangelog;
 window.nexus.onUpdateStatus(({ status, detail }) => {
   const messages = { checking: "Checking for updates...", available: `Version ${detail} is available.`, downloading: `Downloading update... ${detail}`, downloaded: `Version ${detail} is ready to install.`, current: `You are up to date (${detail}).`, error: `Update check failed: ${detail}` };
   $("updateMessage").textContent = messages[status] || detail;
