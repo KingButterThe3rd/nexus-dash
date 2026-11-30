@@ -59,6 +59,17 @@
           <span class="capture-status" id="captureStatus">Press Enter to save.</span>
         </article>
       </section>
+      <section class="intel-grid" aria-label="Daily intelligence">
+        <article class="panel queue-panel">
+          <div class="panel-heading"><span>TODAY QUEUE</span><span class="pill" id="queueCount">0 ITEMS</span></div>
+          <div id="todayQueue" class="today-queue"><div class="empty-state">Your queue is clear.</div></div>
+        </article>
+        <article class="panel pulse-panel">
+          <div class="panel-heading"><span>WEEKLY PULSE</span><span class="pill" id="pulseLabel">STARTING</span></div>
+          <div id="weeklyPulse" class="weekly-pulse"></div>
+          <div class="pulse-footer"><span id="pulseSummary">Activity will appear as you use NEXUS.</span><button class="text-button" data-open-tab="habits">VIEW HABITS →</button></div>
+        </article>
+      </section>
       <section class="hero-grid">
         <article class="panel clock-panel">
           <div class="eyebrow">LOCAL TIME <span class="live-dot"></span></div>
@@ -198,12 +209,12 @@
 
       <div class="tab-view" data-view="habits">
         <section class="page-intro"><div class="eyebrow">SMALL WINS <span class="live-dot"></span></div><h1>HABITS</h1><p>Check off a few simple habits and build a streak for today.</p></section>
-        <section class="panel habits-panel"><div class="panel-heading"><span>TODAY'S HABITS</span><span class="pill" id="habitCount">0 / 4 DONE</span></div><div id="habitList" class="habit-list"></div><button id="resetHabits" class="text-button">RESET TODAY</button></section>
+        <section class="panel habits-panel"><div class="panel-heading"><span>TODAY'S HABITS</span><span class="pill" id="habitCount">0 / 4 DONE</span></div><div class="streak-banner"><div><small>CURRENT STREAK</small><b id="habitStreak">0 DAYS</b></div><span class="streak-flame">✦</span><p id="streakMessage">Complete every habit today to start a streak.</p></div><div id="habitList" class="habit-list"></div><button id="resetHabits" class="text-button">RESET TODAY</button></section>
       </div>
 
       <div class="tab-view" data-view="tasks">
         <section class="page-intro"><div class="eyebrow">GET IT DONE <span class="live-dot"></span></div><h1>TASKS</h1><p>Keep a short list of what needs your attention today.</p></section>
-        <section class="panel tasks-panel"><div class="panel-heading"><span>TODAY'S TASKS</span><span class="pill" id="taskCount">0 OPEN</span></div><div class="task-entry"><input id="taskInput" class="spotify-input" placeholder="Add a task"><button id="addTask" class="choose-btn">ADD TASK</button></div><div id="taskList" class="task-list"></div><button id="clearCompletedTasks" class="text-button">CLEAR COMPLETED</button></section>
+        <section class="panel tasks-panel"><div class="panel-heading"><span>TODAY'S TASKS</span><span class="pill" id="taskCount">0 OPEN</span></div><div class="task-entry"><input id="taskInput" class="spotify-input" placeholder="Add a task"><select id="taskPriority" class="priority-select" aria-label="Task priority"><option value="low">LOW</option><option value="medium" selected>MEDIUM</option><option value="high">HIGH</option></select><button id="addTask" class="choose-btn">ADD TASK</button></div><div id="taskList" class="task-list"></div><button id="clearCompletedTasks" class="text-button">CLEAR COMPLETED</button></section>
       </div>
 
       <div class="tab-view" data-view="updates">

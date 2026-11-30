@@ -309,19 +309,23 @@ function renderTasks() {
   const open = tasks.filter(task => !task.done).length;
   $("taskCount").textContent = `${open} OPEN`;
   if (!tasks.length) { list.innerHTML = '<div class="empty-state">Add a task to get started.</div>'; return; }
+  const priorityRank = { high: 0, medium: 1, low: 2 };
+  tasks.sort((a, b) => Number(!!a.done) - Number(!!b.done) || (priorityRank[a.priority || "medium"] - priorityRank[b.priority || "medium"]));
   tasks.forEach((task, index) => {
-    const row = document.createElement("div"); row.className = "task-row";
+    const row = document.createElement("div"); row.className = "task-row priority-" + (task.priority || "medium");
     const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = !!task.done;
     const text = document.createElement("span"); text.textContent = task.text; text.className = task.done ? "done" : "";
+    const priority = document.createElement("small"); priority.className = "task-priority " + (task.priority || "medium"); priority.textContent = (task.priority || "medium").toUpperCase();
     const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "×"; remove.title = "Remove task";
     checkbox.onchange = () => { task.done = checkbox.checked; localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); updateTodayBriefing(); };
     remove.onclick = () => { tasks.splice(index, 1); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); renderTasks(); updateTodayBriefing(); };
-    row.append(checkbox, text, remove); list.append(row);
+    row.append(checkbox, text, priority, remove); list.append(row);
   });
+  localStorage.setItem("nexus-tasks", JSON.stringify(tasks));
 }
 function addTask() {
   const input = $("taskInput"), text = input.value.trim(); if (!text) return;
-  tasks.push({ text, done: false }); tasks = tasks.slice(-30); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = ""; renderTasks(); updateTodayBriefing();
+  tasks.push({ text, done: false, priority: $("taskPriority").value }); tasks = tasks.slice(-30); localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = ""; renderTasks(); updateTodayBriefing();
 }
 $("addTask").onclick = addTask;
 $("taskInput").addEventListener("keydown", event => { if (event.key === "Enter") addTask(); });
@@ -343,7 +347,70 @@ function updateTodayBriefing() {
 }
 updateTodayBriefing();
 
+function recordDailySnapshot() {
+  let log;
+  try { log = JSON.parse(localStorage.getItem("nexus-daily-log") || "{}"); } catch { log = {}; }
+  const today = dateKey(new Date());
+  log[today] = { tasksDone: tasks.filter(task => task.done).length, tasksTotal: tasks.length, habitsDone: habits.filter(habit => habit.done).length, habitsTotal: habits.length, events: events[today]?.length || 0 };
+  localStorage.setItem("nexus-daily-log", JSON.stringify(log));
+  let streakDays;
+  try { streakDays = JSON.parse(localStorage.getItem("nexus-habit-days") || "{}"); } catch { streakDays = {}; }
+  streakDays[today] = habits.length > 0 && habits.every(habit => habit.done);
+  localStorage.setItem("nexus-habit-days", JSON.stringify(streakDays));
+}
+
+function renderTodayQueue() {
+  const queue = $("todayQueue"); if (!queue) return;
+  const items = [];
+  tasks.filter(task => !task.done).slice(0, 3).forEach(task => items.push(["TASK", task.text, "task"]));
+  habits.filter(habit => !habit.done).slice(0, 2).forEach(habit => items.push(["HABIT", habit.text, "habit"]));
+  (events[dateKey(new Date())] || []).slice(0, 2).forEach(event => items.push(["EVENT", event, "event"]));
+  $("queueCount").textContent = items.length + " ITEM" + (items.length === 1 ? "" : "S");
+  queue.replaceChildren();
+  if (!items.length) { queue.innerHTML = '<div class="empty-state">Your queue is clear.</div>'; return; }
+  items.forEach(item => {
+    const row = document.createElement("div"); row.className = "queue-item " + item[2];
+    const label = document.createElement("small"); label.textContent = item[0];
+    const value = document.createElement("span"); value.textContent = item[1];
+    row.append(label, value); queue.append(row);
+  });
+}
+
+function renderWeeklyPulse() {
+  const target = $("weeklyPulse"); if (!target) return;
+  let log;
+  try { log = JSON.parse(localStorage.getItem("nexus-daily-log") || "{}"); } catch { log = {}; }
+  target.replaceChildren();
+  const now = new Date(), values = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const day = new Date(now); day.setHours(0, 0, 0, 0); day.setDate(now.getDate() - offset);
+    const entry = log[dateKey(day)] || {};
+    const taskPart = entry.tasksTotal ? entry.tasksDone / entry.tasksTotal : 0;
+    const habitPart = entry.habitsTotal ? entry.habitsDone / entry.habitsTotal : 0;
+    const value = Math.round((taskPart * .55 + habitPart * .45) * 100);
+    values.push(value);
+    const column = document.createElement("div"); column.className = "pulse-day" + (offset === 0 ? " today" : "");
+    column.style.setProperty("--pulse-height", Math.max(4, value) + "%");
+    const bar = document.createElement("span"); bar.className = "pulse-bar";
+    const label = document.createElement("small"); label.textContent = day.toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2).toUpperCase();
+    column.append(bar, label); target.append(column);
+  }
+  const average = Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
+  $("pulseLabel").textContent = average >= 70 ? "ON FIRE" : average >= 30 ? "IN MOTION" : "STARTING";
+  $("pulseSummary").textContent = average + "% average progress across the last 7 days.";
+}
+
+function renderHabitStreak() {
+  let days;
+  try { days = JSON.parse(localStorage.getItem("nexus-habit-days") || "{}"); } catch { days = {}; }
+  let streak = 0, cursor = new Date(); cursor.setHours(0, 0, 0, 0);
+  while (days[dateKey(cursor)]) { streak++; cursor.setDate(cursor.getDate() - 1); }
+  $("habitStreak").textContent = streak + " DAY" + (streak === 1 ? "" : "S");
+  $("streakMessage").textContent = streak ? "Keep the chain alive today." : "Complete every habit today to start a streak.";
+}
+
 function updateMissionControl() {
+  recordDailySnapshot();
   const openTasks = tasks.filter(task => !task.done);
   const doneHabits = habits.filter(habit => habit.done).length;
   const todayEvents = events[dateKey(new Date())]?.length || 0;
@@ -378,12 +445,15 @@ function updateMissionControl() {
     $("nextMoveButton").textContent = "OPEN FOCUS";
     $("nextMoveButton").dataset.openTab = "focus";
   }
+  renderTodayQueue();
+  renderWeeklyPulse();
+  renderHabitStreak();
 }
 
 function quickCapture() {
   const input = $("quickCaptureInput"), text = input.value.trim();
   if (!text) return;
-  tasks.push({ text, done: false }); tasks = tasks.slice(-30);
+  tasks.push({ text, done: false, priority: "medium" }); tasks = tasks.slice(-30);
   localStorage.setItem("nexus-tasks", JSON.stringify(tasks)); input.value = "";
   $("captureStatus").textContent = "TASK SAVED TO YOUR INBOX";
   $("captureStatus").classList.add("success");

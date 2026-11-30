@@ -19,4 +19,7 @@
 - Added a searchable command palette with Ctrl/Cmd+K keyboard access.
 - Added keyboard navigation and responsive styling for the workspace launcher.
 - Added Mission Control with live momentum tracking, a smart next action, and instant task capture.
+- Added Today Queue and Weekly Pulse views for a faster daily overview.
+- Added task priority levels with automatic sorting and visual priority badges.
+- Added habit streak tracking that persists across days on this computer.
 
