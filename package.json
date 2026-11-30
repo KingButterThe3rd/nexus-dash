@@ -32,11 +32,10 @@
       "releaseType": "release"
     },
     "win": {
-      "target": [
-        "nsis",
-        "portable"
-      ],
-      "icon": "assets/nexus-icon.ico"
+      "target": "nsis",
+      "icon": "assets/nexus-icon.ico",
+      "publisherName": "KingButterThe3rd",
+      "requestedExecutionLevel": "asInvoker"
     },
     "mac": {
       "target": [
@@ -58,15 +57,16 @@
     "artifactName": "NEXUS-DASH-${version}-${os}-${arch}.${ext}",
     "nsis": {
       "artifactName": "NEXUS-DASH-${version}-setup-${arch}.${ext}",
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
       "menuCategory": "NEXUS DASH",
       "installerLanguages": "en_US",
       "language": 1033,
       "displayLanguageSelector": false,
-      "runAfterFinish": true,
+      "runAfterFinish": false,
       "uninstallDisplayName": "NEXUS DASH",
       "unicode": true,
       "createDesktopShortcut": true,
