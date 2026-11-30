@@ -40,7 +40,7 @@ jobs:
           git add package.json package-lock.json
           git commit -m "chore: release v$VERSION"
           git tag "v$VERSION"
-          git push origin HEAD:main --follow-tags
+          git push origin HEAD:main --tags
 
   build:
     needs: version
