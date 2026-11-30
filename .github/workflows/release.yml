@@ -91,12 +91,25 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         shell: bash
         run: |
           mapfile -t ASSETS < <(find release-assets -type f -print)
-          gh release create "v${VERSION}" "${ASSETS[@]}" \
-            --title "NEXUS DASH v${VERSION}" \
-            --generate-notes \
-            ${RELEASE_NOTES:+--notes "$RELEASE_NOTES"}
+              if gh release view "v${VERSION}" --repo "$GH_REPO" >/dev/null 2>&1; then
+                echo "Release v${VERSION} already exists; uploading refreshed assets."
+              else
+                NOTES="${RELEASE_NOTES:-Automated NEXUS DASH release v${VERSION}.}"
+                gh release create "v${VERSION}" \
+                  --repo "$GH_REPO" \
+                  --title "NEXUS DASH v${VERSION}" \
+                  --notes "$NOTES" \
+                  --verify-tag
+              fi
+
+              for asset in "${ASSETS[@]}"; do
+                gh release upload "v${VERSION}" "$asset" \
+                  --repo "$GH_REPO" \
+                  --clobber
+              done
