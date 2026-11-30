@@ -85,11 +85,14 @@ jobs:
           pattern: release-*
           merge-multiple: true
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: v${{ needs.version.outputs.version }}
-          name: NEXUS DASH v${{ needs.version.outputs.version }}
-          body: ${{ inputs.release_notes }}
-          generate_release_notes: true
-          files: release-assets/**/*
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.version.outputs.version }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+        shell: bash
+        run: |
+          mapfile -t ASSETS < <(find release-assets -type f -print)
+          gh release create "v${VERSION}" "${ASSETS[@]}" \
+            --title "NEXUS DASH v${VERSION}" \
+            --generate-notes \
+            ${RELEASE_NOTES:+--notes "$RELEASE_NOTES"}
