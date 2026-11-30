@@ -119,6 +119,9 @@ document.querySelectorAll("[data-tab]").forEach(button => button.addEventListene
   document.querySelectorAll("[data-view]").forEach(view => view.classList.toggle("active", view.dataset.view === tab));
   if (tab === "apps") renderRecentApps();
 }));
+document.querySelectorAll("[data-open-tab]").forEach(card => card.addEventListener("click", () => {
+  document.querySelector(`[data-tab="${card.dataset.openTab}"]`)?.click();
+}));
 
 const reminderFields = [
   ["stickyNote", "nexus-sticky-note", "stickyStatus", "NOTE SAVED"],
