@@ -401,7 +401,9 @@ $("checkUpdates").onclick = async () => {
   $("updateMessage").textContent = "Checking for updates...";
   const result = await window.nexus.checkForUpdates();
   if (!result.configured) { $("updateMessage").textContent = "Automatic updates are not configured for this build yet."; return; }
-  $("updateMessage").textContent = result.status === "error" ? result.message : `You are running the latest available version (${result.version || "current"}).`;
+  if (result.status === "error") $("updateMessage").textContent = result.message;
+  else if (result.status === "available") $("updateMessage").textContent = `Version ${result.version} is available. Downloading it now...`;
+  else $("updateMessage").textContent = `You are running the latest available version (${result.version || "current"}).`;
 };
 $("updatesCheckButton").onclick = openChangelog;
 window.nexus.onUpdateStatus(({ status, detail }) => {

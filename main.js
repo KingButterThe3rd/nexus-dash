@@ -77,6 +77,16 @@ function createWindow() {
 function sendUpdateStatus(status, detail = "") {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("updates:status", { status, detail });
 }
+function compareVersions(left, right) {
+  const a = String(left || "0").replace(/^v/i, "").split(".").map(Number);
+  const b = String(right || "0").replace(/^v/i, "").split(".").map(Number);
+  for (let index = 0; index < 3; index += 1) {
+    const leftPart = Number.isFinite(a[index]) ? a[index] : 0;
+    const rightPart = Number.isFinite(b[index]) ? b[index] : 0;
+    if (leftPart !== rightPart) return leftPart > rightPart ? 1 : -1;
+  }
+  return 0;
+}
 function setupUpdater() {
   if (!app.isPackaged) return;
   autoUpdater.autoDownload = false;
@@ -110,7 +120,10 @@ ipcMain.handle("updates:check", async () => {
   if (!updateConfigured) return { configured: false, status: "unconfigured" };
   try {
     const result = await autoUpdater.checkForUpdates();
-    return { configured: true, status: result?.updateInfo ? "checked" : "current", version: result?.updateInfo?.version || app.getVersion() };
+    const currentVersion = app.getVersion();
+    const latestVersion = result?.updateInfo?.version || currentVersion;
+    const status = compareVersions(latestVersion, currentVersion) > 0 ? "available" : "current";
+    return { configured: true, status, currentVersion, version: latestVersion };
   } catch (error) { return { configured: true, status: "error", message: error.message }; }
 });
 ipcMain.handle("updates:download", async () => { if (updateConfigured) await autoUpdater.downloadUpdate(); return updateConfigured; });
