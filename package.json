@@ -1,6 +1,6 @@
 {
   "name": "nexus-dash",
-  "version": "1.4.13",
+  "version": "1.4.14",
   "description": "A futuristic cross-platform personal dashboard with reminders, media playlists, updates, and app launching",
   "main": "main.js",
   "scripts": {
