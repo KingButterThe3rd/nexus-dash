@@ -96,7 +96,9 @@ jobs:
           RELEASE_NOTES: ${{ inputs.release_notes }}
         shell: bash
         run: |
-          mapfile -t ASSETS < <(find release-assets -type f -print)
+              # Publish the Windows installer first so Windows users always have
+              # a working update feed, even if macOS produces duplicate metadata.
+              mapfile -t ASSETS < <(find release-assets/windows -type f -print)
               if gh release view "v${VERSION}" --repo "$GH_REPO" >/dev/null 2>&1; then
                 echo "Release v${VERSION} already exists; uploading refreshed assets."
               else
