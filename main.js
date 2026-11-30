@@ -181,6 +181,11 @@ ipcMain.handle("media:open", async (_event, value) => {
   return true;
 });
 
+ipcMain.handle("discord:open", async () => {
+  await shell.openExternal("https://discord.gg/AdW2jfuNy");
+  return true;
+});
+
 ipcMain.handle("notification:show", (_event, message) => {
   if (Notification.isSupported()) {
     new Notification({ title: "NEXUS DASH", body: String(message || "Dashboard notification") }).show();

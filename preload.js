@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("nexus", {
   getStats: () => ipcRenderer.invoke("system:stats"),
   openApp: (target) => ipcRenderer.invoke("app:open", target),
+  openDiscord: () => ipcRenderer.invoke("discord:open"),
   openMedia: (url) => ipcRenderer.invoke("media:open", url),
   notify: (message) => ipcRenderer.invoke("notification:show", message),
   exitFullscreen: () => ipcRenderer.invoke("window:exit-fullscreen"),

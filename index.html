@@ -10,6 +10,7 @@
 .cal-cell.has-reminder{color:#ff728d;background:#441c2a;border:1px solid #ff526f88;box-shadow:0 0 10px #ff526f22}.cal-cell.has-reminder.selected{background:#d63d5d;color:#fff;border-color:#ffb3c0;box-shadow:0 0 15px #ff526f88}.tasks-panel,.updates-panel{max-width:900px}.task-entry{display:flex;gap:8px;margin:6px 0 16px}.task-entry .spotify-input{flex:1}.task-list{display:grid;gap:8px}.task-row{display:flex;align-items:center;gap:12px;padding:13px 14px;background:rgba(21,35,62,.6);border:1px solid #7397d51c;border-radius:9px;color:var(--text);font-size:17px}.task-row input{width:18px;height:18px;accent-color:var(--cyan)}.task-row span{flex:1}.task-row span.done{text-decoration:line-through;color:var(--muted)}.task-row button{border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer}.task-row button:hover{color:#ff7994}.update-list{margin:0 0 24px;padding-left:24px;color:#c4d4ec;line-height:1.9;font-size:16px}.update-list li::marker{color:var(--cyan)}.updates-panel .spotify-note{margin-top:13px}.tab-bar{position:sticky;top:0;z-index:10;background:rgba(7,11,22,.84);backdrop-filter:blur(12px);padding-top:8px}.tab-button{transition:color .18s,border-color .18s,background .18s,transform .18s}.tab-button:hover{transform:translateY(-1px)}
 .more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.more-card{display:flex;align-items:center;gap:13px;width:100%;min-height:105px;text-align:left;color:var(--text);cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s}.more-card:hover{transform:translateY(-3px);border-color:#52e7ff88;box-shadow:0 12px 30px #1a75ff22}.more-card>span:nth-child(2){display:flex;flex-direction:column;gap:5px;flex:1}.more-card b{font:600 11px Orbitron;letter-spacing:1px}.more-card small{color:var(--muted);font-size:14px}.more-icon{width:35px;height:35px;display:grid;place-items:center;border:1px solid #52e7ff55;border-radius:9px;color:var(--cyan);font:700 15px Orbitron;background:#102342}.more-arrow{color:var(--cyan);font-size:28px}@media(max-width:900px){.more-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:650px){.more-grid{grid-template-columns:1fr}}
 .creator-panel{display:flex;align-items:center;gap:18px;margin-top:28px;padding:18px 21px;background:linear-gradient(120deg,rgba(17,29,52,.8),rgba(10,16,30,.7));}.creator-mark{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--cyan);border-radius:12px;color:var(--cyan);font:800 24px Orbitron;box-shadow:0 0 18px #52e7ff33}.creator-panel h2{font:600 14px Orbitron;letter-spacing:1px;margin:7px 0 4px}.creator-panel p{color:var(--muted);font-size:14px;margin:0}
+.creator-page{max-width:900px;margin:0 auto;text-align:center}.creator-page .creator-panel{display:block;margin-top:0;padding:42px 30px}.creator-page .creator-mark{margin:0 auto 20px}.creator-page h2{font-size:24px;margin:0 0 24px}.creator-page p{max-width:760px;margin:0 auto 28px;color:var(--text);font-size:19px;line-height:1.6}.creator-discord{display:inline-block;color:var(--cyan);font-size:18px;font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;padding:10px 14px;border:1px solid #52e7ff88;border-radius:8px;background:#102342;box-shadow:0 0 18px #52e7ff22;transition:background .18s,box-shadow .18s}.creator-discord:hover{background:#16365e;box-shadow:0 0 24px #52e7ff55}
 </style>
 </head>
 <body>
@@ -195,13 +196,19 @@
           <button class="panel more-card" data-open-tab="habits"><span class="more-icon">H</span><span><b>HABITS</b><small>Daily small wins</small></span><span class="more-arrow">›</span></button>
           <button class="panel more-card" data-open-tab="tasks"><span class="more-icon">T</span><span><b>TASKS</b><small>Things to get done</small></span><span class="more-arrow">›</span></button>
           <button class="panel more-card" data-open-tab="updates"><span class="more-icon">U</span><span><b>UPDATES</b><small>Changelog and version checks</small></span><span class="more-arrow">›</span></button>
+          <button class="panel more-card" data-open-tab="creator"><span class="more-icon">C</span><span><b>ABOUT THE CREATOR</b><small>Meet the person behind NEXUS DASH</small></span><span class="more-arrow">›</span></button>
         </section>
       </div>
 
-      <section class="panel creator-panel">
-        <div class="creator-mark">N</div>
-        <div><div class="eyebrow">ABOUT THE CREATOR</div><h2>MADE BY KINGBUTTERTHE3RD</h2><p>NEXUS DASH is a personal command center built to keep your day organized, focused, and easy to manage.</p></div>
-      </section>
+      <div class="tab-view" data-view="creator">
+        <section class="page-intro creator-page"><div class="eyebrow">ABOUT THE CREATOR <span class="live-dot"></span></div><h1>ABOUT THE CREATOR</h1></section>
+        <section class="panel creator-panel creator-page">
+          <div class="creator-mark">N</div>
+          <h2>MADE BY BLUE INFERNO</h2>
+          <p>Hi, my name is Blue Inferno and I like creating projects. This is my first app. I like creating projects and I have a Discord that will be linked below. Please join it; it would mean a lot to me.</p>
+          <a class="creator-discord" href="https://discord.gg/AdW2jfuNy" id="creatorDiscordLink">JOIN THE DISCORD</a>
+        </section>
+      </div>
 
       <footer class="footer">
         <div><span class="live-dot"></span> ALL SYSTEMS NOMINAL <span class="footer-sep">•</span> NEXUS DASH v1.2</div>

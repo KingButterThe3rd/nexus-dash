@@ -123,6 +123,10 @@ document.querySelectorAll("[data-tab]").forEach(button => button.addEventListene
 document.querySelectorAll("[data-open-tab]").forEach(card => card.addEventListener("click", () => {
   switchTab(card.dataset.openTab);
 }));
+$("creatorDiscordLink").addEventListener("click", event => {
+  event.preventDefault();
+  window.nexus.openDiscord();
+});
 
 const reminderFields = [
   ["stickyNote", "nexus-sticky-note", "stickyStatus", "NOTE SAVED"],
